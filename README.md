@@ -30,18 +30,21 @@ Two rules for installing:
 
 ## Build a map for your own area
 
-You need `osmium`, a JDK, and two mapsforge jars. The Python side installs into a venv.
+You need `osmium`, a JDK, osmosis and the mapsforge jars. The Python side installs into a venv.
 
 ```bash
 # 1. tooling
-sudo apt install osmium-tool default-jdk          # Debian/Ubuntu
+sudo apt install osmium-tool default-jdk unzip     # Debian/Ubuntu
 
-# 2. the two jars (Maven Central)
+# 2. jars: the writer is on GitHub releases, the reader stack on Maven Central,
+#    and osmosis is required because the writer is an osmosis task, not a program.
 mkdir -p ~/jars && cd ~/jars
-curl -LO https://repo1.maven.org/maven2/org/mapsforge/mapsforge-map-writer/0.27.0/mapsforge-map-writer-0.27.0-jar-with-dependencies.jar
+curl -LO https://github.com/mapsforge/mapsforge/releases/download/0.27.0/mapsforge-map-writer-0.27.0-jar-with-dependencies.jar
 curl -LO https://repo1.maven.org/maven2/org/mapsforge/mapsforge-map-reader/0.25.0/mapsforge-map-reader-0.25.0.jar
 curl -LO https://repo1.maven.org/maven2/org/mapsforge/mapsforge-map/0.25.0/mapsforge-map-0.25.0.jar
 curl -LO https://repo1.maven.org/maven2/org/mapsforge/mapsforge-core/0.25.0/mapsforge-core-0.25.0.jar
+curl -LO https://github.com/openstreetmap/osmosis/releases/download/0.49.2/osmosis-0.49.2.zip
+unzip -q osmosis-0.49.2.zip
 
 # 3. this repo
 git clone https://github.com/<you>/igpsport-mapgen.git && cd igpsport-mapgen
@@ -66,13 +69,14 @@ just areas                          # list what will be built
 just build --area my-area           # needs MAPSFORGE_* variables, see below
 ```
 
-`just build` reads four environment variables so no jar paths are committed:
+`just build` reads five environment variables so no jar paths are committed:
 
 ```bash
 export MAPSFORGE_WRITER=~/jars/mapsforge-map-writer-0.27.0-jar-with-dependencies.jar
 export MAPSFORGE_READER_API=~/jars/mapsforge-map-reader-0.25.0.jar
 export MAPSFORGE_READER=~/jars/mapsforge-map-0.25.0.jar
 export MAPSFORGE_CORE=~/jars/mapsforge-core-0.25.0.jar
+export OSMOSIS_LIB=~/jars/osmosis-0.49.2/lib
 just build --area my-area
 ```
 

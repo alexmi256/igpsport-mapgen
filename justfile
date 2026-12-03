@@ -76,9 +76,11 @@ build *ARGS:
     reader="${MAPSFORGE_READER:?set MAPSFORGE_READER to mapsforge-map-*-0.25.0.jar}"
     reader2="${MAPSFORGE_CORE:?set MAPSFORGE_CORE to mapsforge-core-*-0.25.0.jar}"
     reader3="${MAPSFORGE_READER_API:?set MAPSFORGE_READER_API to mapsforge-map-reader-*-0.25.0.jar}"
+    osmosis="${OSMOSIS_LIB:?set OSMOSIS_LIB to the osmosis-*/lib directory}"
     javac -cp "$reader3:$reader2:$reader" tools/DumpMap.java
     {{PY}} -m igpsport_mapgen.cli --areas {{AREAS}} build \
         --writer-jar "$writer" --reader-jar "$reader3" --reader-jar "$reader2" --reader-jar "$reader" \
+        --osmosis-lib "$osmosis/*" \
         --workdir {{WORK}} --outdir {{DIST}} --threads "$(nproc)" {{ARGS}}
 
 # --- housekeeping ------------------------------------------------------------

@@ -80,7 +80,12 @@ def cmd_build(args: argparse.Namespace) -> int:
     date = args.date or _date_from_last_modified(source_last_modified(area.source_url))
 
     tool_dir = Path(args.tool_dir)
-    classpath = java_classpath(Path(args.writer_jar), [Path(jar) for jar in args.reader_jar], tool_dir)
+    classpath = java_classpath(
+        Path(args.writer_jar),
+        [Path(jar) for jar in args.reader_jar],
+        tool_dir,
+        extra=args.osmosis_lib,
+    )
     if args.compile_dumper:
         compile_dumper(tool_dir, classpath)
 
@@ -151,6 +156,12 @@ def build_parser() -> argparse.ArgumentParser:
     build_cmd.add_argument('--writer-jar', required=True)
     build_cmd.add_argument('--reader-jar', action='append', required=True)
     build_cmd.add_argument('--tool-dir', default=str(DEFAULT_TOOLS))
+    build_cmd.add_argument(
+        '--osmosis-lib',
+        action='append',
+        default=[],
+        help='osmosis lib directory or jar; repeatable (the writer is an osmosis task)',
+    )
     build_cmd.add_argument('--compile-dumper', action='store_true')
     build_cmd.add_argument('--report', help='write a JSON summary here')
     build_cmd.set_defaults(func=cmd_build)

@@ -104,9 +104,21 @@ def dump_tiles(map_path: Path, zoom: int, classpath: str, tool_dir: Path) -> lis
     return parse_tilecounts(output)
 
 
-def java_classpath(writer_jar: Path, reader_jars: list[Path], tool_dir: Path) -> str:
-    """Classpath for the writer, the reader and the locally compiled dumper."""
+def java_classpath(
+    writer_jar: Path,
+    reader_jars: list[Path],
+    tool_dir: Path,
+    extra: list[str] | None = None,
+) -> str:
+    """Classpath for the writer, the reader and the locally compiled dumper.
+
+    ``extra`` carries the osmosis ``lib/*`` entry: the mapsforge writer jar is an
+    osmosis task, not a standalone program, so without osmosis on the classpath the
+    run dies with "Could not find or load main class ...Osmosis" *after* the
+    extract has been downloaded and prepared.
+    """
     parts = [str(writer_jar), *(str(jar) for jar in reader_jars), str(tool_dir)]
+    parts.extend(extra or [])
     return ':'.join(parts)
 
 

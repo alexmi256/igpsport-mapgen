@@ -65,6 +65,17 @@ def test_java_classpath_includes_the_tool_dir() -> None:
     assert classpath == 'writer.jar:reader.jar:tools'
 
 
+def test_java_classpath_carries_osmosis() -> None:
+    """Without osmosis the writer task has no main class to run."""
+    classpath = build.java_classpath(
+        Path('writer.jar'),
+        [Path('reader.jar')],
+        Path('tools'),
+        extra=['osmosis/lib/*'],
+    )
+    assert classpath.endswith('tools:osmosis/lib/*')
+
+
 def test_source_last_modified_returns_none_when_unreachable(monkeypatch: pytest.MonkeyPatch) -> None:
     def boom(*args: object, **kwargs: object) -> None:
         raise OSError('offline')

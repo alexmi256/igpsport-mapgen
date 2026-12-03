@@ -23,7 +23,10 @@ permissions:
 env:
   WRITER_VERSION: '0.27.0'
   READER_VERSION: '0.25.0'
+  OSMOSIS_VERSION: '0.49.2'
   MAVEN: https://repo1.maven.org/maven2/org/mapsforge
+  # The writer is published on GitHub releases from 0.26 on; Maven Central stops at 0.25.0.
+  WRITER_URL: https://github.com/mapsforge/mapsforge/releases/download
 
 jobs:
   plan:
@@ -71,16 +74,25 @@ jobs:
         id: jarcache
         with:
           path: jars
-          key: mapsforge-${{ env.WRITER_VERSION }}-${{ env.READER_VERSION }}
+          key: mapgen-${{ env.WRITER_VERSION }}-${{ env.READER_VERSION }}-${{ env.OSMOSIS_VERSION }}
 
       - name: fetch jars
         if: steps.jarcache.outputs.cache-hit != 'true'
         run: |
           mkdir -p jars
-          curl -sSL -o jars/writer.jar "$MAVEN/mapsforge-map-writer/${WRITER_VERSION}/mapsforge-map-writer-${WRITER_VERSION}-jar-with-dependencies.jar"
-          curl -sSL -o jars/reader.jar "$MAVEN/mapsforge-map-reader/${READER_VERSION}/mapsforge-map-reader-${READER_VERSION}.jar"
-          curl -sSL -o jars/map.jar    "$MAVEN/mapsforge-map/${READER_VERSION}/mapsforge-map-${READER_VERSION}.jar"
-          curl -sSL -o jars/core.jar   "$MAVEN/mapsforge-core/${READER_VERSION}/mapsforge-core-${READER_VERSION}.jar"
+          # --fail matters: without it a 404 writes the error page to the jar path and the
+          # breakage surfaces much later as "Could not find or load main class".
+          curl -sSLf -o jars/writer.jar "$WRITER_URL/${WRITER_VERSION}/mapsforge-map-writer-${WRITER_VERSION}-jar-with-dependencies.jar"
+          curl -sSLf -o jars/reader.jar "$MAVEN/mapsforge-map-reader/${READER_VERSION}/mapsforge-map-reader-${READER_VERSION}.jar"
+          curl -sSLf -o jars/map.jar    "$MAVEN/mapsforge-map/${READER_VERSION}/mapsforge-map-${READER_VERSION}.jar"
+          curl -sSLf -o jars/core.jar   "$MAVEN/mapsforge-core/${READER_VERSION}/mapsforge-core-${READER_VERSION}.jar"
+          # The mapsforge writer is an osmosis task, not a standalone program.
+          curl -sSLf -o osmosis.zip "https://github.com/openstreetmap/osmosis/releases/download/${OSMOSIS_VERSION}/osmosis-${OSMOSIS_VERSION}.zip"
+          unzip -q osmosis.zip -d jars
+          mv "jars/osmosis-${OSMOSIS_VERSION}" jars/osmosis
+          rm osmosis.zip
+          test -d jars/osmosis/lib || { echo 'osmosis lib missing'; exit 1; }
+          ls jars/osmosis/lib | wc -l
 
       - name: python package
         run: |
@@ -118,6 +130,7 @@ jobs:
             --reader-jar jars/map.jar \
             --reader-jar jars/core.jar \
             --tool-dir tools \
+            --osmosis-lib 'jars/osmosis/lib/*' \
             --threads "$(nproc)" \
             --heap 12g \
             --workdir work \
