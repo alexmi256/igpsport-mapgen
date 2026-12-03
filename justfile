@@ -5,12 +5,11 @@
 
 set shell := ["bash", "-c"]
 
-CARGO := just --justfile {{justfile()}} --working-directory {{invocation_directory()}}
-PY := .venv/bin/python3
-PIP := {{PY}} -m pip
-AREAS := areas
-WORK := work
-DIST := dist
+PY := ".venv/bin/python3"
+PIP := "{{PY}} -m pip"
+AREAS := "areas"
+WORK := "work"
+DIST := "dist"
 
 default:
     @just --list
@@ -86,5 +85,3 @@ build *ARGS:
 
 clean:
     rm -rf .pytest_cache .mypy_cache .ruff_cache htmlcov .coverage* {{WORK}} {{DIST}}
-
-.PHONY: default setup doctor lint format format-check typecheck test coverage check areas build clean
