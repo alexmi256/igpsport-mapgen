@@ -10,9 +10,10 @@ supported.
 
 ## Get a map without building one
 
-Every successful build is published as a GitHub release in this repository, named after the
-OSM extract date (`map-2026-11-07`). Download the `.map` file from the latest release and
-copy it into the `Maps/` folder of the device.
+Every successful build is published as a GitHub release tagged `map-<area>-<YYMMDD>`, the
+date being the OSM extract's publication date, so two releases never carry the same data.
+Download the `.map` files from the latest release and copy them into the `Maps/` folder of the
+device. A scheduled run that finds the source unchanged publishes nothing.
 
 ```text
 <device>/Maps/
