@@ -31,8 +31,8 @@ jobs:
     outputs:
       areas: ${{ steps.list.outputs.areas }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: install the package (plan needs no map tooling)
@@ -54,9 +54,9 @@ jobs:
       matrix:
         area: ${{ fromJson(needs.plan.outputs.areas) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
@@ -67,7 +67,7 @@ jobs:
           sudo apt-get install -y -qq osmium-tool default-jdk-headless
 
       - name: jars
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: jarcache
         with:
           path: jars
@@ -127,7 +127,7 @@ jobs:
 
       - name: upload artifact
         if: steps.release.outputs.exists == 'false' || inputs.force
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: map-${{ matrix.area }}-${{ steps.release.outputs.date }}
           path: |
