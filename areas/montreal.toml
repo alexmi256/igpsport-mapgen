@@ -1,0 +1,51 @@
+# Montreal and surroundings, 150 km.
+#
+# The centre is downtown Montreal and deliberately generic - it is not anybody's
+# home address. Fork the repo and change `centre`/`radius_km` for your own area,
+# or add a new file next to this one (see docs/adding-an-area.md).
+#
+# Coverage is clipped to the source extract: this area crosses into the United
+# States, which the Quebec extract does not contain, so the southern strip of the
+# box is empty on the map by construction.
+
+name = "montreal"
+description = "Montreal, QC and 150 km around it (bike profile, Quebec source)"
+country = "CA"
+
+centre = [45.5019, -73.5674]
+radius_km = 150
+
+source_url = "https://download.geofabrik.de/north-america/canada/quebec-latest.osm.pbf"
+region = "quebec"
+
+# Per-tile weighted score: records + points/50. Measured ceiling on a BiNavi Air
+# is between 2 350 records (draws) and 2 400 (loses paths), so 2 300 keeps margin.
+budget_records = 2300
+points_per_record = 50
+
+overview = true
+
+[rules]
+# Cycles and footpaths are never pruned; footways and minor streets pay instead.
+protect = ["cycleway", "path"]
+
+# Tag pairs that must ALL match (a trailing * on a value is a prefix match),
+# and only when the way carries no bike tags.
+exclude = [
+  { footway = "sidewalk", surface = "concrete*" },
+  { footway = "sidewalk", surface = "asphalt" },
+  { footway = "crossing", crossing = "traffic_signals" },
+]
+
+# Alleys render as the thin pedestrian line rather than a full road line.
+remap = [
+  { key = "highway", value = "service", new_value = "pedestrian", when = { service = "alley" } },
+]
+
+# The device draws a POI only when it carries a name, and never shows the name,
+# so unnamed POIs of the types we keep get a synthetic one.
+name_pois = [
+  { key = "amenity", value = "bicycle_parking", name = "bikeparking" },
+  { key = "amenity", value = "toilets", name = "toilets" },
+  { key = "shop", value = "bicycle", name = "bikeshop" },
+]

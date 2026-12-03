@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  BiNavi Air / iGS800 (V3) OVERVIEW map profile - the "A" file (CC00A0....map).
+
+  Official overview maps use two zoom bands: base zoom 9 (min 9, max 10) and
+  base zoom 11 (min 11, max 11). Content at zoom 9 is trunk/primary plus all
+  land cover and country/town labels; zoom 11 adds secondary roads and village
+  labels. Verified against AD00A0..., LI00A0..., LU00A0..., CY00A0... packages.
+-->
+<tag-mapping xmlns="http://mapsforge.org/tag-mapping" default-zoom-appear="16"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="http://mapsforge.org/tag-mapping https://raw.githubusercontent.com/mapsforge/mapsforge/master/resources/tag-mapping.xsd">
+
+    <ways>
+        <osm-tag key="highway" value="trunk" zoom-appear="9"/>
+        <osm-tag key="highway" value="trunk_link" zoom-appear="11"/>
+        <osm-tag key="highway" value="primary" zoom-appear="9"/>
+        <osm-tag key="highway" value="primary_link" zoom-appear="11"/>
+        <osm-tag key="highway" value="secondary" zoom-appear="11"/>
+        <osm-tag key="highway" value="secondary_link" zoom-appear="11"/>
+
+        <osm-tag key="natural" value="water" zoom-appear="9"/>
+        <osm-tag key="natural" value="wood" zoom-appear="9"/>
+        <osm-tag key="natural" value="scrub" zoom-appear="9"/>
+        <osm-tag key="natural" value="grassland" zoom-appear="9"/>
+        <osm-tag key="natural" value="coastline" zoom-appear="9"/>
+        <osm-tag key="landuse" value="forest" zoom-appear="9"/>
+        <osm-tag key="landuse" value="meadow" zoom-appear="9"/>
+        <osm-tag key="landuse" value="grass" zoom-appear="9"/>
+        <osm-tag key="leisure" value="park" zoom-appear="9"/>
+        <osm-tag key="railway" value="rail" zoom-appear="9"/>
+    </ways>
+
+    <pois>
+        <osm-tag key="place" value="country" zoom-appear="9"/>
+        <osm-tag key="place" value="city" zoom-appear="9"/>
+        <osm-tag key="place" value="town" zoom-appear="9"/>
+        <osm-tag key="place" value="village" zoom-appear="11"/>
+    </pois>
+</tag-mapping>

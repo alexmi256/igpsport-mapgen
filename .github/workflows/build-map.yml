@@ -1,0 +1,151 @@
+name: build-map
+
+# Daily, and no faster: Geofabrik rebuilds its -latest extracts every day but does not
+# always publish new OSM data, so the job also skips when a release already exists for the
+# extract's publication date. Set the schedule to whatever cadence suits your area.
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      area:
+        description: 'Area name from areas/, or "all"'
+        required: false
+        default: all
+      force:
+        description: 'Rebuild even if a release for this source date already exists'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  WRITER_VERSION: '0.27.0'
+  READER_VERSION: '0.25.0'
+  MAVEN: https://repo1.maven.org/maven2/org/mapsforge
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      areas: ${{ steps.list.outputs.areas }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: install the package (plan needs no map tooling)
+        run: python -m pip install -e .
+      - id: list
+        name: which areas
+        run: |
+          names=$(python -m igpsport_mapgen.cli --areas areas plan --area "${{ inputs.area || 'all' }}")
+          echo "areas=$names" >> "$GITHUB_OUTPUT"
+          echo "will build: $names"
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.areas != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        area: ${{ fromJson(needs.plan.outputs.areas) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: tooling
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq osmium-tool default-jdk-headless
+
+      - name: jars
+        uses: actions/cache@v4
+        id: jarcache
+        with:
+          path: jars
+          key: mapsforge-${{ env.WRITER_VERSION }}-${{ env.READER_VERSION }}
+
+      - name: fetch jars
+        if: steps.jarcache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p jars
+          curl -sSL -o jars/writer.jar "$MAVEN/mapsforge-map-writer/${WRITER_VERSION}/mapsforge-map-writer-${WRITER_VERSION}-jar-with-dependencies.jar"
+          curl -sSL -o jars/reader.jar "$MAVEN/mapsforge-map-reader/${READER_VERSION}/mapsforge-map-reader-${READER_VERSION}.jar"
+          curl -sSL -o jars/map.jar    "$MAVEN/mapsforge-map/${READER_VERSION}/mapsforge-map-${READER_VERSION}.jar"
+          curl -sSL -o jars/core.jar   "$MAVEN/mapsforge-core/${READER_VERSION}/mapsforge-core-${READER_VERSION}.jar"
+
+      - name: python package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[budget]"
+
+      - name: source date and release tag
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AREA: ${{ matrix.area }}
+        run: |
+          url=$(python -m igpsport_mapgen.cli --areas areas source-url --area "$AREA")
+          read -r date tag <<< "$(python -m igpsport_mapgen.cli --areas areas release-date --url "$url" --tag-for "$AREA")"
+          echo "date=$date" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$tag already published - nothing new from the source"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: build
+        if: steps.release.outputs.exists == 'false' || inputs.force
+        env:
+          AREA: ${{ matrix.area }}
+        run: |
+          javac -cp "jars/reader.jar:jars/map.jar:jars/core.jar" tools/DumpMap.java
+          python -m igpsport_mapgen.cli --areas areas build \
+            --area "$AREA" \
+            --date "${{ steps.release.outputs.date }}" \
+            --writer-jar jars/writer.jar \
+            --reader-jar jars/reader.jar \
+            --reader-jar jars/map.jar \
+            --reader-jar jars/core.jar \
+            --tool-dir tools \
+            --threads "$(nproc)" \
+            --heap 12g \
+            --workdir work \
+            --outdir dist \
+            --report dist/report.json
+          cat dist/report.json
+
+      - name: upload artifact
+        if: steps.release.outputs.exists == 'false' || inputs.force
+        uses: actions/upload-artifact@v4
+        with:
+          name: map-${{ matrix.area }}-${{ steps.release.outputs.date }}
+          path: |
+            dist/*.map
+            dist/report.json
+          retention-days: 14
+
+      - name: publish release
+        if: steps.release.outputs.exists == 'false' || inputs.force
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AREA: ${{ matrix.area }}
+          DATE: ${{ steps.release.outputs.date }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          size=$(du -h dist/*.map | tail -1 | cut -f1)
+          gh release create "$TAG" dist/*.map \
+            --title "$AREA map, OSM data $DATE" \
+            --notes "Built from the $AREA area definition with the bike profile (${size}).
+
+          Install into the device's \`Maps/\` folder. Remove or back up any vendor map that covers the same area; keep the vendor \`Router/\` and contour files."

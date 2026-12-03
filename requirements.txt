@@ -1,0 +1,4 @@
+# Runtime dependencies.
+# The build itself shells out to osmium, osmosis and the mapsforge writer (Java),
+# so Python needs nothing at import time; numpy is only required for the per-tile
+# budget pass on large extracts and is installed via the [budget] extra.
