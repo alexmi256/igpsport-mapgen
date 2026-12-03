@@ -112,7 +112,8 @@ The details, including the experiments behind them, are in
 If your area is one a lot of people would want, add an `areas/<name>.toml` and open a PR —
 CI validates every area file and builds should stay under the workflow budget. The full
 walkthrough, including how to pick a source extract and a radius, is in
-[docs/adding-an-area.md](docs/adding-an-area.md).
+[docs/adding-an-area.md](docs/adding-an-area.md); [CONTRIBUTING.md](CONTRIBUTING.md) covers the
+review expectations.
 
 ## Development
 
