@@ -60,9 +60,14 @@ def test_write_map_passes_mapsforge_bbox_order(recorder: list[list[str]]) -> Non
     assert 'threads=2' in cmd
 
 
-def test_java_classpath_includes_the_tool_dir() -> None:
+def test_java_classpath_is_absolute() -> None:
+    """Relative parts break the moment a tool runs with a different cwd."""
     classpath = build.java_classpath(Path('writer.jar'), [Path('reader.jar')], Path('tools'))
-    assert classpath == 'writer.jar:reader.jar:tools'
+    parts = classpath.split(':')
+    assert all(Path(part).is_absolute() for part in parts)
+    assert parts[0].endswith('writer.jar')
+    assert parts[1].endswith('reader.jar')
+    assert parts[2].endswith('tools')
 
 
 def test_java_classpath_carries_osmosis() -> None:
@@ -73,7 +78,17 @@ def test_java_classpath_carries_osmosis() -> None:
         Path('tools'),
         extra=['osmosis/lib/*'],
     )
+    # The glob is left alone: only the JVM expands it.
     assert classpath.endswith('tools:osmosis/lib/*')
+
+
+def test_dump_tiles_passes_an_absolute_map_path(recorder: list[list[str]], tmp_path: Path) -> None:
+    """The dumper runs with cwd=tool_dir, so a relative map path is not found."""
+    build.dump_tiles(Path('work/main.map'), 14, 'cp', tmp_path)
+    cmd = recorder[0]
+    map_arg = cmd[cmd.index('tilecounts') + 1]
+    assert Path(map_arg).is_absolute()
+    assert map_arg.endswith('work/main.map')
 
 
 def test_source_last_modified_returns_none_when_unreachable(monkeypatch: pytest.MonkeyPatch) -> None:

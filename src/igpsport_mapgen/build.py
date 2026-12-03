@@ -99,8 +99,17 @@ def write_map(
 
 
 def dump_tiles(map_path: Path, zoom: int, classpath: str, tool_dir: Path) -> list[TileLoad]:
-    """Measure records and points per tile using the bundled DumpMap dumper."""
-    output = run(['java', '-cp', classpath, 'DumpMap', 'tilecounts', str(map_path), str(zoom), '1'], cwd=tool_dir)
+    """Measure records and points per tile using the bundled DumpMap dumper.
+
+    Both the classpath and the map path must be absolute: this runs with
+    ``cwd=tool_dir``, so a relative ``tools/main.map`` would be looked up inside
+    the tool directory and Java would report a missing class or a missing file.
+    ``java_classpath`` resolves its parts, and the map is resolved here.
+    """
+    output = run(
+        ['java', '-cp', classpath, 'DumpMap', 'tilecounts', str(map_path.resolve()), str(zoom), '1'],
+        cwd=tool_dir,
+    )
     return parse_tilecounts(output)
 
 
@@ -117,7 +126,9 @@ def java_classpath(
     run dies with "Could not find or load main class ...Osmosis" *after* the
     extract has been downloaded and prepared.
     """
-    parts = [str(writer_jar), *(str(jar) for jar in reader_jars), str(tool_dir)]
+    parts = [str(writer_jar.resolve()), *(str(jar.resolve()) for jar in reader_jars), str(tool_dir.resolve())]
+    # ``extra`` entries may be globs (``lib/*``), which only the JVM expands, so they
+    # are passed through as given.
     parts.extend(extra or [])
     return ':'.join(parts)
 

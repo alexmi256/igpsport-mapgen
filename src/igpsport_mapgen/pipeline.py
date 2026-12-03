@@ -76,6 +76,10 @@ def build_area(
     always tell which OSM data they are looking at.
     """
     limit = budget if budget is not None else float(area.budget_records)
+    # Absolute from here on: the dumper runs with cwd set to tools/, where relative
+    # paths silently resolve to the wrong place.
+    workdir = workdir.resolve()
+    outdir = outdir.resolve()
     workdir.mkdir(parents=True, exist_ok=True)
     outdir.mkdir(parents=True, exist_ok=True)
 
