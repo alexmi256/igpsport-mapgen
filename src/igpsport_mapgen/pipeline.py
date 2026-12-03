@@ -8,11 +8,15 @@ from pathlib import Path
 
 from . import build, prepare, thin
 from .areas import Area
-from .measure import TileLoad, over_budget, score, summarise
+from .measure import HARD_LIMIT, TileLoad, over_budget, score, summarise
 
 PACKAGE_ROOT = Path(__file__).resolve().parent
 PROFILE_MAIN = PACKAGE_ROOT / 'profiles' / 'tag-binavi-bike.xml'
 PROFILE_OVERVIEW = PACKAGE_ROOT / 'profiles' / 'tag-binavi-overview.xml'
+
+
+class BudgetError(RuntimeError):
+    """Raised when a built map still holds tiles past the measured device ceiling."""
 
 
 @dataclass
@@ -26,6 +30,10 @@ class BuildResult:
     dropped_ways: int = 0
     prepare_summary: str = ''
     budget: float = 0.0
+    tiles_over_budget: int = 0
+    """Over the area's target weight - reported, not fatal."""
+    tiles_over_limit: int = 0
+    """Over the measured device ceiling - fatal unless explicitly allowed."""
 
     @property
     def worst_score(self) -> float:
@@ -38,7 +46,8 @@ class BuildResult:
             f'map: {self.map_path.name}',
             f'before thinning: {summarise(self.tiles_before_thin)}',
             f'after thinning:  {summarise(self.tiles)}',
-            f'worst weighted score: {self.worst_score:.0f} (budget {self.budget:.0f})',
+            f'worst weighted score: {self.worst_score:.0f} (target {self.budget:.0f}, device limit {HARD_LIMIT:.0f})',
+            f'tiles over target: {self.tiles_over_budget}, over device limit: {self.tiles_over_limit}',
             f'prepare: {self.prepare_summary}',
         ]
         if self.overview_path is not None:
@@ -59,6 +68,7 @@ def build_area(
     heap: str = '4g',
     budget: float | None = None,
     thin_enabled: bool = True,
+    allow_over_budget: bool = False,
 ) -> BuildResult:
     """Build the main map (and overview) for one area.
 
@@ -125,6 +135,8 @@ def build_area(
         shutil.copy(first_map, final_map)
 
     after = build.dump_tiles(final_map, area.zoom_main[0] + 1, classpath, tool_dir)
+    over_target = over_budget(after, limit, area.points_per_record)
+    over_limit = over_budget(after, HARD_LIMIT, area.points_per_record)
 
     out_map = outdir / area.filename(date)
     shutil.copy(final_map, out_map)
@@ -145,7 +157,7 @@ def build_area(
         overview_out = outdir / area.filename(date, overview=True)
         shutil.copy(overview_map, overview_out)
 
-    return BuildResult(
+    result = BuildResult(
         map_path=out_map,
         overview_path=overview_out,
         tiles=after,
@@ -153,4 +165,15 @@ def build_area(
         dropped_ways=dropped,
         prepare_summary=stats.summary(),
         budget=limit,
+        tiles_over_budget=len(over_target),
+        tiles_over_limit=len(over_limit),
     )
+    if over_limit and not allow_over_budget:
+        worst = result.worst_score
+        msg = (
+            f'{len(over_limit)} tile(s) still above the device limit after thinning '
+            f'(worst score {worst:.0f} > {HARD_LIMIT}); the map would lose features on hardware. '
+            f'Pass allow_over_budget to ship it anyway.'
+        )
+        raise BudgetError(msg)
+    return result

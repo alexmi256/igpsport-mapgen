@@ -135,7 +135,8 @@ today). `AGENTS.md` records the invariants a change must not break.
 * Coverage is clipped to the source extract. An area that crosses a border needs one
   source per country; the Montreal area is Quebec-only for that reason.
 * The 2 300-record budget is a measured value for this firmware family, not a documented
-  specification; a firmware update could move it.
+  specification; a firmware update could move it. A build is refused rather than published
+  if any tile still exceeds the measured failure point (2 530 on the weighted score).
 * The overview layer keeps roads, water and place labels. A generalisation pass that
   merges road chains would let it carry landcover too — see the issues.
 

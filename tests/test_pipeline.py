@@ -47,9 +47,10 @@ def stubbed(monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
         Path(str(kwargs['out_map'])).write_text('map', encoding='utf-8')
 
     def fake_dump_tiles(map_path: Path, zoom: int, classpath: str, tool_dir: Path) -> list[TileLoad]:
-        # Unthinned pass reports heavy tiles, later passes report compliance.
+        # Unthinned pass is over the 2 300 target but still under the device
+        # limit, so thinning runs and a disabled thin pass still ships.
         if calls['thin'] == 0:
-            return [TileLoad(1, 1, 4000, 12000)]
+            return [TileLoad(1, 1, 2350, 8000)]
         return [TileLoad(1, 1, 2200, 8000)]
 
     monkeypatch.setattr(pipeline.build, 'extract', fake_extract)
@@ -137,6 +138,50 @@ def test_thin_can_be_disabled(stubbed: dict[str, int], tmp_path: Path) -> None:
     assert result.dropped_ways == 0
 
 
+def test_a_map_past_the_device_limit_is_refused(
+    stubbed: dict[str, int],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Shipping an over-limit map is the failure this project exists to prevent."""
+    monkeypatch.setattr(pipeline.build, 'dump_tiles', lambda *a, **k: [TileLoad(1, 1, 2600, 9000)])
+    source = tmp_path / 'source.pbf'
+    source.write_text('pbf', encoding='utf-8')
+    with pytest.raises(pipeline.BudgetError, match='device limit'):
+        pipeline.build_area(
+            AREA,
+            source_pbf=source,
+            workdir=tmp_path / 'work',
+            outdir=tmp_path / 'dist',
+            date='261107',
+            classpath='cp',
+            tool_dir=tmp_path,
+            thin_enabled=False,
+        )
+
+
+def test_allowing_it_explicitly_ships_anyway(
+    stubbed: dict[str, int],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(pipeline.build, 'dump_tiles', lambda *a, **k: [TileLoad(1, 1, 2600, 9000)])
+    source = tmp_path / 'source.pbf'
+    source.write_text('pbf', encoding='utf-8')
+    result = pipeline.build_area(
+        AREA,
+        source_pbf=source,
+        workdir=tmp_path / 'work',
+        outdir=tmp_path / 'dist',
+        date='261107',
+        classpath='cp',
+        tool_dir=tmp_path,
+        thin_enabled=False,
+        allow_over_budget=True,
+    )
+    assert result.tiles_over_limit == 1
+
+
 def test_summary_mentions_budget_and_tiles(stubbed: dict[str, int], tmp_path: Path) -> None:
     source = tmp_path / 'source.pbf'
     source.write_text('pbf', encoding='utf-8')
@@ -151,5 +196,6 @@ def test_summary_mentions_budget_and_tiles(stubbed: dict[str, int], tmp_path: Pa
     )
     summary = result.summary()
     assert 'worst weighted score' in summary
-    assert 'budget 2300' in summary
+    assert 'target 2300' in summary
+    assert 'device limit 2530' in summary
     assert result.worst_score > 0

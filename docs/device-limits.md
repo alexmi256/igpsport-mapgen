@@ -37,7 +37,10 @@ Vertices are not free but they are cheap. Two builds pull the two metrics apart:
 | few records, many points | 1 972 | 22 902 | everything |
 
 That bounds the weight of one vertex at roughly 1/40 to 1/160 of a record, so the budget this
-project uses is `score = records + points/50`, with a limit of 2 300.
+project uses is `score = records + points/50`. It thins towards 2 300, and it refuses to
+publish a map that still has any tile past **2 530** — the midpoint between the tile that
+draws and the tile that fails. Nothing in the format warns you; the loss is silent and looks
+like a missing feature.
 
 ## 2. A POI renders only if it has a name
 

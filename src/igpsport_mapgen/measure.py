@@ -14,6 +14,12 @@ from dataclasses import dataclass
 
 TILE_LINE = re.compile(r'^(\d+),(\d+) records=(\d+) points=(\d+)$')
 
+#: The measured device ceiling on the weighted score: 2 350 records + 8 600 points
+#: (2 522) draws; 2 400 records + 9 038 points (2 580) loses paths. The area's
+#: ``budget_records`` is the target we thin towards, this is the line a build must
+#: never cross, because past it the map silently loses detail on hardware.
+HARD_LIMIT = 2530
+
 
 @dataclass(frozen=True)
 class TileLoad:

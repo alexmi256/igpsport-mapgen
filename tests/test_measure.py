@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from igpsport_mapgen.measure import TileLoad, over_budget, parse_tilecounts, score, summarise
+from igpsport_mapgen.measure import HARD_LIMIT, TileLoad, over_budget, parse_tilecounts, score, summarise
 
 SAMPLE = """tiles=3 records=4200 max=2400 mean=1400.0
 4843,5859 records=2400 points=9038
@@ -24,6 +24,11 @@ def test_parse_ignores_junk() -> None:
 def test_score_weights_vertices_at_one_fiftieth() -> None:
     assert score(2300, 0) == 2300
     assert score(2300, 5000) == 2400
+
+
+def test_hard_limit_sits_between_the_measured_pass_and_failure() -> None:
+    assert score(2350, 8600) < HARD_LIMIT, 'a tile that draws must be under the limit'
+    assert score(2400, 9038) > HARD_LIMIT, 'a tile that loses paths must be over it'
 
 
 def test_over_budget_matches_the_measured_ceiling() -> None:

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .areas import ConfigError, discover_areas, find_area
 from .build import ToolError, compile_dumper, download, java_classpath, source_last_modified
-from .pipeline import build_area
+from .pipeline import BudgetError, build_area
 from .release import parse_last_modified, release_tag
 
 DEFAULT_AREAS = Path('areas')
@@ -101,6 +101,7 @@ def cmd_build(args: argparse.Namespace) -> int:
         heap=args.heap,
         budget=args.budget,
         thin_enabled=not args.no_thin,
+        allow_over_budget=args.allow_over_budget,
     )
     print(result.summary())
     if args.report:
@@ -113,6 +114,8 @@ def cmd_build(args: argparse.Namespace) -> int:
                     'overview': str(result.overview_path) if result.overview_path else None,
                     'tiles': len(result.tiles),
                     'worst_score': round(result.worst_score, 1),
+                    'tiles_over_target': result.tiles_over_budget,
+                    'tiles_over_device_limit': result.tiles_over_limit,
                     'dropped_ways': result.dropped_ways,
                     'bytes': result.map_path.stat().st_size,
                 },
@@ -153,6 +156,11 @@ def build_parser() -> argparse.ArgumentParser:
     build_cmd.add_argument('--heap', default='4g')
     build_cmd.add_argument('--budget', type=float, help='per-tile weighted score limit')
     build_cmd.add_argument('--no-thin', action='store_true', help='skip the per-tile budget pass')
+    build_cmd.add_argument(
+        '--allow-over-budget',
+        action='store_true',
+        help='publish even when a tile is past the measured device limit',
+    )
     build_cmd.add_argument('--writer-jar', required=True)
     build_cmd.add_argument('--reader-jar', action='append', required=True)
     build_cmd.add_argument('--tool-dir', default=str(DEFAULT_TOOLS))
@@ -173,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.func(args))
-    except (ConfigError, ToolError) as exc:
+    except (ConfigError, ToolError, BudgetError) as exc:
         print(f'error: {exc}', file=sys.stderr)
         return 2
 
