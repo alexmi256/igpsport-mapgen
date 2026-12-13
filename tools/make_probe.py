@@ -25,8 +25,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--outdir', type=Path, default=Path('work/probe'))
     parser.add_argument('--date', default=datetime.datetime.now(tz=datetime.UTC).strftime('%y%m%d'))
-    parser.add_argument('--lat', type=float, default=45.5280, help='a point inside the probe tile')
-    parser.add_argument('--lon', type=float, default=-73.5653, help='a point inside the probe tile')
+    parser.add_argument(
+        '--lat', type=float, default=45.5019, help='a point inside the probe tile; generic downtown Montreal'
+    )
+    parser.add_argument(
+        '--lon', type=float, default=-73.5674, help='a point inside the probe tile; generic downtown Montreal'
+    )
     parser.add_argument('--zoom', type=int, default=14)
     parser.add_argument('--bearing', type=float, default=45.0)
     parser.add_argument('--length-m', type=float, default=1_200.0)

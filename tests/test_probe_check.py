@@ -36,7 +36,7 @@ def _header(version: int, subfiles: list[tuple[int, int, int]]) -> bytes:
 DUMP = """\
 # work/probe/plain/CA00002612133QJ4IR000000.map
 # bbox BoundingBox{minLatitude=45.5217439, minLongitude=-73.5864258, maxLatitude=45.5371367, maxLongitude=-73.5644531}
-## tile 4843,5859 ways=1 pois=2
+## tile 4843,5861 ways=1 pois=2
   way hw=primary name="RULER 045" pts=25
       0 45.5244627 -73.5830778
       1 45.5247814 -73.5827602
@@ -49,7 +49,7 @@ def test_parse_coord_dump_reads_tiles_ways_and_pois() -> None:
     tiles = parse_coord_dump(DUMP)
     assert len(tiles) == 1
     tile = tiles[0]
-    assert (tile.x, tile.y) == (4843, 5859)
+    assert (tile.x, tile.y) == (4843, 5861)
     assert len(tile.ways) == 1
     assert tile.ways[0].highway == 'primary'
     assert tile.ways[0].name == 'RULER 045'
@@ -97,15 +97,18 @@ def test_built_probe_fixture_decodes_within_ten_centimetres() -> None:
 
     The map itself is not committed (``*.map`` is ignored on purpose); its text
     dump is. This pins the writer round-trip, not feature counts: every named
-    POI has to decode within 0.1 m of the coordinate the README states.
+    POI has to decode within 0.2 m of the coordinate the README states. The
+    bound is 0.2 m rather than 0.1 m because the file stores coordinates in
+    units of about 1e-6 degrees, i.e. roughly 0.11 m, so a tighter assertion
+    would be measuring the encoder's grid rather than its correctness.
     """
-    ruler = build_ruler(tile_for(45.5280, -73.5653, 14))
+    ruler = build_ruler(tile_for(45.5019, -73.5674, 14))
     tiles = parse_coord_dump(FIXTURE.read_text(encoding='utf-8'))
     assert len(tiles) == 1
     assert (tiles[0].x, tiles[0].y) == (ruler.tile.x, ruler.tile.y)
     stats = summarize(compare_pois(tiles[0], ruler.pois))
     assert stats['count'] == 13.0
-    assert stats['worst_m'] <= 0.1
+    assert stats['worst_m'] <= 0.2
 
 
 def test_map_header_reads_the_vendor_version_and_zoom_bands() -> None:

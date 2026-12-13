@@ -110,6 +110,21 @@ class RulerProbe:
     def bbox(self) -> BBox:
         return self.tile.bbox
 
+    @property
+    def build_bbox(self) -> BBox:
+        """The bbox to hand the writer: the tile plus one more row and column.
+
+        A map whose bbox covers exactly one tile comes out of the writer with
+        invalid block pointers - the stock reader then finds no data in the tile
+        at all ("invalid next block pointer", every subfile a single block). Two
+        tiles in each direction always produced a readable file in testing, and
+        it still contains the probe unchanged.
+        """
+        box = self.tile.bbox
+        south = tile_bounds(self.tile.x, self.tile.y + 1, self.tile.zoom)
+        east = tile_bounds(self.tile.x + 1, self.tile.y, self.tile.zoom)
+        return BBox(south.min_lat, box.min_lon, box.max_lat, east.max_lon)
+
 
 def build_ruler(
     tile: TileRef,
@@ -289,17 +304,21 @@ z13 subfile.
 
 ## Build recipe
 
+The bbox below is deliberately one tile larger than the probe tile in each direction: a map whose
+bbox covers exactly one tile comes out of the writer with invalid block pointers and the reader then
+finds nothing in it. Keep the wider bbox even though the probe itself stays inside one tile.
+
 ```bash
 osmium cat probe.osm -o probe.pbf --overwrite
 java -cp "$WRITER:$OSMOSIS_LIB/*" org.openstreetmap.osmosis.core.Osmosis \\
   --read-pbf file=probe.pbf \\
   --mapfile-writer file=plain/{filename} type=ram \\
-  bbox={probe.bbox.as_mapsforge()} zoom-interval-conf=13,13,13,14,14,14 \\
+  bbox={probe.build_bbox.as_mapsforge()} zoom-interval-conf=13,13,13,14,14,14 \\
   tag-conf-file=src/igpsport_mapgen/profiles/tag-binavi-bike.xml
 java -cp "$WRITER:$OSMOSIS_LIB/*" org.openstreetmap.osmosis.core.Osmosis \\
   --read-pbf file=probe.pbf \\
   --mapfile-writer file=z14only/{filename} type=ram \\
-  bbox={probe.bbox.as_mapsforge()} zoom-interval-conf=14,14,14 \\
+  bbox={probe.build_bbox.as_mapsforge()} zoom-interval-conf=14,14,14 \\
   tag-conf-file=src/igpsport_mapgen/profiles/tag-binavi-bike.xml
 cp plain/{filename} vendorflag/{filename}
 python tools/patch_version.py vendorflag/{filename}
