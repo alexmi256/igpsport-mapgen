@@ -41,13 +41,13 @@ doctor:
 # --- quality -----------------------------------------------------------------
 
 lint:
-    {{PY}} -m ruff check src tests
+    {{PY}} -m ruff check src tests tools
 
 format:
-    {{PY}} -m ruff format src tests
+    {{PY}} -m ruff format src tests tools
 
 format-check:
-    {{PY}} -m ruff format --check src tests
+    {{PY}} -m ruff format --check src tests tools
 
 typecheck:
     {{PY}} -m mypy

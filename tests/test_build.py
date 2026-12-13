@@ -34,6 +34,11 @@ def test_zoom_conf_expands_to_three_pairs() -> None:
     assert build.zoom_conf((9, 9, 10, 11)) == '9,9,10,11,11,11'
 
 
+def test_zoom_conf_collapses_an_identical_second_interval() -> None:
+    """The z14-only probe would otherwise pass 14,14,14,14,14,14 to the writer."""
+    assert build.zoom_conf((14, 14, 14, 14)) == '14,14,14'
+
+
 def test_extract_uses_osmium_bbox_order(recorder: list[list[str]]) -> None:
     build.extract(Path('src.pbf'), BBOX, Path('clip.pbf'))
     cmd = recorder[0]

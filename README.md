@@ -110,7 +110,9 @@ testing on hardware rather than inferred:
   block holds 6 849 bike racks of which 9 are named in OSM — so a stock build shows 9.
 
 The details, including the experiments behind them, are in
-[docs/device-limits.md](docs/device-limits.md).
+[docs/device-limits.md](docs/device-limits.md). Absolute placement — whether the firmware
+draws a correctly encoded map in the right place — is a separate question and has its own
+one-tile probes and observation sheet in [docs/placement.md](docs/placement.md).
 
 ## Adding an area to this repository
 
