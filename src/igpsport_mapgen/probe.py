@@ -112,18 +112,33 @@ class RulerProbe:
 
     @property
     def build_bbox(self) -> BBox:
-        """The bbox to hand the writer: the tile plus one more row and column.
+        """The bbox to hand the writer: the probe tile plus one row north and one column west.
 
-        A map whose bbox covers exactly one tile comes out of the writer with
-        invalid block pointers - the stock reader then finds no data in the tile
-        at all ("invalid next block pointer", every subfile a single block). Two
-        tiles in each direction always produced a readable file in testing, and
-        it still contains the probe unchanged.
+        The stock writer does not place tiles where you expect when the bbox is
+        not the full data extent, and the rule is **not stable across tiles** -
+        this is measured, not inferred. Same probe, same writer, two tiles:
+
+        ==========================  ======================  ======================
+        bbox                        tile (4843,5859)        tile (4843,5861)
+        ==========================  ======================  ======================
+        exactly the probe tile      (4844,5860)  +1/+1       unreadable
+        south + west extension      (4843,5860)  +0/+1       (4843,5861)  correct
+        north + west extension      (4843,5859)  correct     (4843,5862)  +0/+1
+        south + east extension      (4844,5860)  +1/+1       -
+        all four sides              (4842,5859)  -1/+0       -
+        ==========================  ======================  ======================
+
+        So there is no box shape that is right for every tile, and a single-tile
+        box can produce a file the reader cannot address at all. Treat the box as
+        a guess and **verify it**: decode the built map (``probe_check``) and
+        confirm the ruler is in ``self.tile``; if it is not, shift the box and
+        rebuild. North + west is the shape that worked for the tile this doc
+        documents.
         """
         box = self.tile.bbox
-        south = tile_bounds(self.tile.x, self.tile.y + 1, self.tile.zoom)
-        east = tile_bounds(self.tile.x + 1, self.tile.y, self.tile.zoom)
-        return BBox(south.min_lat, box.min_lon, box.max_lat, east.max_lon)
+        north = tile_bounds(self.tile.x, self.tile.y - 1, self.tile.zoom)
+        west = tile_bounds(self.tile.x - 1, self.tile.y, self.tile.zoom)
+        return BBox(box.min_lat, west.min_lon, north.max_lat, box.max_lon)
 
 
 def build_ruler(

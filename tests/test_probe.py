@@ -59,15 +59,15 @@ def test_osm_xml_has_one_way_and_named_pois() -> None:
     assert '<tag k="name" v="1200 m"/>' in xml
 
 
-def test_build_bbox_is_one_tile_wider_than_the_probe_tile() -> None:
-    """A single-tile bbox makes the writer emit a map the reader cannot open."""
+def test_build_bbox_reaches_north_and_west_only() -> None:
+    """The writer shifts its tile grid if the box is extended east or south."""
     ruler = probe.build_ruler(probe.tile_for(45.5019, -73.5674, 14))
     box = ruler.build_bbox
-    assert box.min_lat < ruler.bbox.min_lat
-    assert box.max_lon > ruler.bbox.max_lon
-    assert box.max_lat == ruler.bbox.max_lat
-    assert box.min_lon == ruler.bbox.min_lon
-    # the probe itself still lies inside the narrow box
+    assert box.min_lat == ruler.bbox.min_lat
+    assert box.max_lon == ruler.bbox.max_lon
+    assert box.max_lat > ruler.bbox.max_lat
+    assert box.min_lon < ruler.bbox.min_lon
+    # the probe itself still lies inside the box
     assert all(box.min_lat <= point.lat <= box.max_lat for point in ruler.vertices)
     assert all(box.min_lon <= point.lon <= box.max_lon for point in ruler.vertices)
 
