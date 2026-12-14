@@ -88,3 +88,15 @@ Worth recording so nobody repeats them:
   recovered 0.75 % on a dense city block: footpath networks are grids, not chains.
 * **Input order cannot set draw order.** The mapsforge writer re-sorts ways, so emitting
   areas before lines changes nothing.
+
+## 6. Absolute placement is not yet verified
+
+Feature presence and tile load are measured; absolute placement is not. The map file's tiles
+are geographically consistent when decoded with the stock reader, and the writer round-trips
+a 1 200 m probe to within 8 cm, but the firmware can still draw a valid file in the wrong
+place. A report of drift that is zero at the rider's position and grows about a kilometre
+away is consistent with a per-tile origin or scale error, not a whole-file shift.
+
+Three one-tile probes (`plain`, `vendorflag`, `z14only`), the exact coordinates and the
+expected-vs-observed table per zoom are in [placement.md](placement.md). The on-device result
+is still `device-needed`; do not treat a renderer preview as a placement measurement.

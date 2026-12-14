@@ -33,8 +33,15 @@ def run(cmd: list[str], *, cwd: Path | None = None, timeout: int | None = None) 
 
 
 def zoom_conf(band: tuple[int, int, int, int]) -> str:
-    """``13,13,13,14`` means: subfile 1 covers z13, subfile 2 covers z14."""
+    """``13,13,13,14`` means: subfile 1 covers z13, subfile 2 covers z14.
+
+    When both halves are the same interval, emit one interval rather than two
+    identical ones. The placement probe needs a z14-only map, and a duplicate
+    interval is rejected by the writer.
+    """
     first, second, third, fourth = band
+    if (first, second, third) == (fourth, fourth, fourth):
+        return f'{first},{second},{third}'
     return f'{first},{second},{third},{fourth},{fourth},{fourth}'
 
 

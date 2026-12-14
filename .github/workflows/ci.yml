@@ -26,10 +26,10 @@ jobs:
           python -m pip install -e .
 
       - name: ruff
-        run: python -m ruff check src tests
+        run: python -m ruff check src tests tools
 
       - name: format
-        run: python -m ruff format --check src tests
+        run: python -m ruff format --check src tests tools
 
       - name: mypy
         run: python -m mypy
