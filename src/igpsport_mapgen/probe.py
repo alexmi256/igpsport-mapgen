@@ -11,6 +11,7 @@ osmosis / mapsforge path documented in the generated README.
 
 from __future__ import annotations
 
+import itertools
 import math
 from dataclasses import dataclass
 from xml.sax.saxutils import escape
@@ -139,6 +140,75 @@ class RulerProbe:
         north = tile_bounds(self.tile.x, self.tile.y - 1, self.tile.zoom)
         west = tile_bounds(self.tile.x - 1, self.tile.y, self.tile.zoom)
         return BBox(box.min_lat, west.min_lon, north.max_lat, box.max_lon)
+
+
+def build_street(
+    points: list[tuple[float, float]],
+    *,
+    tile: TileRef,
+    vertex_step_m: float = 50.0,
+    poi_step_m: float = 100.0,
+) -> RulerProbe:
+    """Lay the ruler along a real street centreline instead of on a bearing.
+
+    ``points`` are the street's (lat, lon) polyline in order, all inside ``tile``.
+    Vertices are placed every ``vertex_step_m`` along the path and POIs every
+    ``poi_step_m``; their labels carry the distance walked from the first point,
+    so the device measurements still compare against a known value.
+
+    A street is used rather than an arbitrary bearing because the rider has to
+    stand on the waypoints, and because the ruler then lies on top of a street
+    the map already draws: displacement shows up as the line leaving the road.
+    """
+    if len(points) < 2:
+        msg = 'a street needs at least two points'
+        raise ValueError(msg)
+    if not all(tile.contains(lat, lon) for lat, lon in points):
+        msg = 'street points must all lie inside the probe tile'
+        raise ValueError(msg)
+
+    cumulative = [0.0]
+    for (lat1, lon1), (lat2, lon2) in itertools.pairwise(points):
+        cumulative.append(cumulative[-1] + distance_m(lat1, lon1, lat2, lon2))
+    total = cumulative[-1]
+
+    def at(distance: float) -> ProbePoint:
+        for index in range(1, len(cumulative)):
+            if cumulative[index] >= distance or index == len(cumulative) - 1:
+                span = cumulative[index] - cumulative[index - 1]
+                ratio = 0.0 if span == 0 else (distance - cumulative[index - 1]) / span
+                lat = points[index - 1][0] + (points[index][0] - points[index - 1][0]) * ratio
+                lon = points[index - 1][1] + (points[index][1] - points[index - 1][1]) * ratio
+                return ProbePoint(distance_m=distance, lat=lat, lon=lon)
+        return ProbePoint(distance_m=distance, lat=points[-1][0], lon=points[-1][1])
+
+    vertices = [at(step) for step in _steps(0.0, total, vertex_step_m)]
+    if vertices[-1].distance_m < total - 1e-6:
+        vertices.append(ProbePoint(distance_m=total, lat=points[-1][0], lon=points[-1][1]))
+    pois = [at(step) for step in _steps(0.0, total, poi_step_m)]
+
+    first, last = points[0], points[-1]
+    return RulerProbe(
+        tile=tile,
+        bearing_deg=bearing_deg(first[0], first[1], last[0], last[1]),
+        length_m=total,
+        origin=ProbePoint(distance_m=0.0, lat=first[0], lon=first[1]),
+        vertices=tuple(vertices),
+        pois=tuple(pois),
+    )
+
+
+def _steps(start: float, end: float, step: float) -> list[float]:
+    """Distances from ``start`` to ``end`` in ``step`` increments, end excluded."""
+    if step <= 0:
+        msg = 'step must be positive'
+        raise ValueError(msg)
+    values: list[float] = []
+    distance = start
+    while distance < end - 1e-6:
+        values.append(distance)
+        distance += step
+    return values
 
 
 def build_ruler(

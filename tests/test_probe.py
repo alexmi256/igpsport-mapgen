@@ -72,6 +72,32 @@ def test_build_bbox_reaches_north_and_west_only() -> None:
     assert all(box.min_lon <= point.lon <= box.max_lon for point in ruler.vertices)
 
 
+def test_build_street_follows_a_polyline() -> None:
+    tile = probe.tile_for(45.5019, -73.5674, 14)
+    points = [(45.5019, -73.5674), (45.5050, -73.5720)]
+    ruler = probe.build_street(points, tile=tile)
+    assert ruler.origin.lat == pytest.approx(45.5019)
+    assert ruler.origin.lon == pytest.approx(-73.5674)
+    assert ruler.length_m == pytest.approx(probe.distance_m(*points[0], *points[1]), abs=0.5)
+    # every 100 m up to just before the end, never past it
+    assert [round(p.distance_m) for p in ruler.pois] == [0, 100, 200, 300, 400]
+    assert ruler.vertices[-1].distance_m == pytest.approx(ruler.length_m, abs=0.01)
+    assert all(tile.contains(p.lat, p.lon) for p in ruler.vertices)
+    assert all(tile.contains(p.lat, p.lon) for p in ruler.pois)
+
+
+def test_build_street_rejects_points_outside_the_tile() -> None:
+    tile = probe.tile_for(45.5019, -73.5674, 14)
+    with pytest.raises(ValueError, match='inside the probe tile'):
+        probe.build_street([(45.5019, -73.5674), (45.6, -73.5674)], tile=tile)
+
+
+def test_build_street_needs_two_points() -> None:
+    tile = probe.tile_for(45.5019, -73.5674, 14)
+    with pytest.raises(ValueError, match='two points'):
+        probe.build_street([(45.5019, -73.5674)], tile=tile)
+
+
 def test_probe_filename_is_a_device_filename_with_a_zero_span() -> None:
     ruler = probe.build_ruler(probe.tile_for(45.5019, -73.5674, 14))
     assert probe.probe_filename('261213', ruler) == 'CA00002612133QJ4IT000000.map'

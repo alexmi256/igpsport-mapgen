@@ -18,7 +18,15 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 
-from igpsport_mapgen.probe import build_ruler, expected_rows, osm_xml, probe_filename, readme, tile_for
+from igpsport_mapgen.probe import (
+    build_ruler,
+    build_street,
+    expected_rows,
+    osm_xml,
+    probe_filename,
+    readme,
+    tile_for,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -34,13 +42,23 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument('--zoom', type=int, default=14)
     parser.add_argument('--bearing', type=float, default=45.0)
     parser.add_argument('--length-m', type=float, default=1_200.0)
+    parser.add_argument(
+        '--street-file',
+        type=Path,
+        help='JSON list of [lat, lon] points: run the ruler along this street instead of a bearing',
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    tile = tile_for(args.lat, args.lon, args.zoom)
-    probe = build_ruler(tile, bearing=args.bearing, length_m=args.length_m)
+    if args.street_file:
+        points = [(float(lat), float(lon)) for lat, lon in json.loads(args.street_file.read_text(encoding='utf-8'))]
+        tile = tile_for(points[0][0], points[0][1], args.zoom)
+        probe = build_street(points, tile=tile)
+    else:
+        tile = tile_for(args.lat, args.lon, args.zoom)
+        probe = build_ruler(tile, bearing=args.bearing, length_m=args.length_m)
     filename = probe_filename(args.date, probe)
 
     outdir: Path = args.outdir
